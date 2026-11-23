@@ -1,0 +1,112 @@
+---
+title: "Case 31 Reliability and Factor Analysis"
+author: "Spencer Conway"
+format:
+  html:
+    theme: none
+    embed-resources: true
+execute:
+  echo: true
+  message: false
+---
+
+<style>
+body { max-width: 52rem; margin: 2rem auto 4rem; padding: 0 1.25rem; font: 17px/1.55 system-ui, sans-serif; color: #202020; }
+h1, h2 { line-height: 1.2; }
+pre { overflow-x: auto; padding: .75rem; background: #f4f4f4; font-size: .85rem; }
+summary { cursor: pointer; }
+</style>
+
+## What I checked
+
+I looked at two sets of questions from the Employees Federal Credit Union survey. R3 uses Q3–Q6, and R6 uses Q31–Q34. I used the instructor’s prepared SPSS file. All 128 records had complete answers on both sets.
+
+I used Cronbach’s alpha to see how well each set of questions worked together, with .70 as a rough guideline. I treated the 1–5 responses as numeric and used Pearson correlations. I checked how many factors to consider by comparing the observed correlation eigenvalues with those from 1,000 shuffled datasets. Then I fit a one-factor minimum-residual model and checked the loadings, the item-rest correlations, and what happened to alpha if I dropped each question. An item-rest correlation shows how well one question lines up with the total of the other questions.
+
+To rerun the code, install the R package `haven`. The report reads the prepared SPSS file from the same folder if available and otherwise downloads the instructor’s public copy.
+
+```{r}
+#| label: setup
+#| code-fold: true
+sav <- "Case 31 Data_efcu_Prepped.sav"
+if (!file.exists(sav)) {
+  sav <- tempfile(fileext = ".sav")
+  download.file(paste0("https://raw.githubusercontent.com/jaejungca/case31/main/",
+                       "Case%2031%20Data_efcu_Prepped.sav"),
+                sav, mode = "wb", quiet = TRUE)
+}
+survey <- haven::read_sav(sav)
+
+cronbach_alpha <- function(items) {
+  k <- ncol(items)
+  k / (k - 1) * (1 - sum(apply(items, 2, var)) / var(rowSums(items)))
+}
+
+analyze_scale <- function(questions) {
+  items <- as.data.frame(lapply(survey[questions], as.numeric))
+  items <- items[complete.cases(items), , drop = FALSE]
+  correlations <- cor(items)
+  pairs <- lower.tri(correlations)
+  eigenvalues <- function(mat) eigen(mat, symmetric = TRUE, only.values = TRUE)$values
+
+  # Permute each item separately to break associations while preserving responses.
+  set.seed(31)
+  null <- replicate(1000, eigenvalues(cor(sapply(items, sample))))
+  cutoff <- apply(null, 1, quantile, probs = .95)
+
+  # Fit one common factor by minimizing off-diagonal squared residuals.
+  fit <- optim(rep(.5, ncol(items)), function(loadings) {
+    sum((correlations[pairs] - tcrossprod(loadings)[pairs])^2)
+  }, method = "L-BFGS-B", lower = -.999, upper = .999,
+  control = list(factr = 1e5))
+  stopifnot(fit$convergence == 0)
+  loadings <- fit$par * sign(sum(fit$par))
+  item_rest <- sapply(seq_along(items), function(i) {
+    cor(items[[i]], rowSums(items[-i]))
+  })
+  alpha_deleted <- sapply(seq_along(items), function(i) cronbach_alpha(items[-i]))
+
+  cat("Complete cases:", nrow(items), "of", nrow(survey), "\n")
+  cat("Cronbach's alpha:", round(cronbach_alpha(items), 3), "\n\n")
+  cat("Parallel analysis (correlation eigenvalues)\n")
+  print(round(cbind(Observed = eigenvalues(correlations),
+                    `95% random` = cutoff), 3))
+  cat("\nOne-factor model and item reliability\n")
+  print(round(data.frame(Loading = loadings,
+                         Communality = loadings^2,
+                         `Item-rest r` = item_rest,
+                         `Alpha if dropped` = alpha_deleted,
+                         row.names = toupper(questions), check.names = FALSE), 3))
+}
+```
+
+## R3 | Attitude toward employee proficiency
+
+Q3 asks about courtesy, Q4 about helpfulness, Q5 about professionalism, and Q6 about availability.
+
+```{r}
+analyze_scale(paste0("q", 3:6))
+```
+
+Cronbach’s alpha was **.866**, and only the first observed eigenvalue was above its shuffled-data cutoff (2.879 vs. 1.318). All four loadings were between .722 and .923. Dropping any question lowered alpha.
+
+**Next step.** I’d keep all four questions and average Q3–Q6 into one employee proficiency score. Using the mean keeps the score on the original 1–5 scale.
+
+## R6 | Operational effectiveness
+
+Q31 asks about keeping information confidential, Q32 about processing loan applications promptly, Q33 about meeting members’ needs, and Q34 about how easy loan applications are to complete.
+
+```{r}
+analyze_scale(paste0("q", 31:34))
+```
+
+Cronbach’s alpha was **.472**. Dropping any one question left it below .50. Only the first observed eigenvalue exceeded its cutoff (1.577 vs. 1.325), but the one-factor loadings were uneven. Three items loaded between .227 and .357. Q32 hit the model’s upper loading limit (.999), so I’d treat that estimate cautiously. The item-rest correlations also show that the other three questions had weak relationships with their respective totals.
+
+**Next step.** I’d keep Q31–Q34 as separate items for the later analysis. The four questions cover different parts of operations, and the reliability and loadings give me little reason to average them.
+
+## Appendix
+
+- [GitHub repository](https://github.com/Spencerconway0/IBM-6500)
+- [GitHub Pages report](https://spencerconway0.github.io/IBM-6500/ic-case31-reliability-factor.html)
+- [Instructor’s Case 31 materials and prepared SPSS file](https://github.com/jaejungca/case31)
+- [Module 10 data preparation](https://spencerconway0.github.io/IBM-6500/ic10-2-1-case-31.html)
