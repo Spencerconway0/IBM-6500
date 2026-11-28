@@ -1,0 +1,82 @@
+---
+title: "Case 31 Data Analysis for H1 and H2"
+author: "Spencer Conway"
+format:
+  html:
+    theme: none
+    embed-resources: true
+---
+
+<style>
+body { max-width: 54rem; margin: 2rem auto 4rem; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; color: #222; }
+h1,h2,h3 { line-height: 1.2; }
+pre { background: #f4f4f4; padding: .8rem; overflow-x: auto; }
+</style>
+
+I used the instructor’s prepared Employees Federal Credit Union survey file. I used .05 as the significance level and kept only the responses needed for each test. To rerun the QMD, install the R package `haven`. The code uses a local copy of the SPSS file if it is beside the QMD and downloads the instructor’s copy otherwise.
+
+```{r}
+sav <- "Case 31 Data_efcu_Prepped.sav"
+if (!file.exists(sav)) {
+  sav <- tempfile(fileext = ".sav")
+  download.file(paste0("https://raw.githubusercontent.com/jaejungca/case31/main/",
+                       "Case%2031%20Data_efcu_Prepped.sav"), sav,
+                mode = "wb", quiet = TRUE)
+}
+survey <- as.data.frame(lapply(haven::read_sav(sav), as.numeric))
+```
+
+## H1. Regular share account awareness and whether services meet members’ needs
+
+I tested whether the mean rating for “the credit union meets the financial needs of its members” (Q33) differed across the three regular share account awareness groups (Q13r). A one-way ANOVA fits because there is one grouping variable and each member belongs to only one group. I treated the 1–5 agreement rating as numeric. The null hypothesis is that all three group means are equal.
+
+```{r}
+h1 <- na.omit(data.frame(
+  rating = survey$q33,
+  awareness = factor(survey$q13r, levels = 1:3,
+                     labels = c("Unaware", "Aware, never used", "Aware and used"))
+))
+group_stats <- t(vapply(split(h1$rating, h1$awareness), function(x) {
+  c(n = length(x), mean = mean(x), SD = sd(x))
+}, numeric(3)))
+print(round(group_stats, 3))
+
+model <- aov(rating ~ awareness, data = h1)
+print(summary(model))
+ss <- summary(model)[[1]][["Sum Sq"]]
+cat("Eta squared:", round(ss[1] / sum(ss), 3), "\n")
+
+# Check residual normality and compare group spreads around their medians.
+print(shapiro.test(residuals(model)))
+h1$deviation <- abs(h1$rating - ave(h1$rating, h1$awareness, FUN = median))
+print(summary(aov(deviation ~ awareness, data = h1)))
+
+print(TukeyHSD(model))
+kruskal.test(rating ~ awareness, data = h1)
+```
+
+The mean differed across the three groups, **F(2, 125) = 4.63, p = .012** (η² = .069). Members who had used the regular share account gave the lowest average rating (3.08). In the Tukey comparisons, they rated services lower than members who were unaware (3.63, adjusted p = .017) and members who knew about the account but had never used it (3.72, adjusted p = .011). The two groups that had never used it had similar ratings (adjusted p = .782).
+
+The group spreads were similar (median-based Levene test, p = .917), but the ANOVA residuals departed from normality (Shapiro–Wilk p < .001). The Kruskal–Wallis check also found a group difference (p = .029). I would interpret the pairwise results with some caution because only 13 respondents had used the account. The survey shows an association between account awareness and use and how members rated the services.
+
+## H2. Loan rate rating and agreement that EFCU has lower rates
+
+I compared members’ loan rate ratings (Q8r, very low to very high) with their agreement that EFCU’s rates were lower than other lenders’ (Q30, strongly disagree to strongly agree). A paired t-test fits because both scores come from the same person. It tests whether the mean within-person difference, calculated as Q8r minus Q30, is zero. I used a two-sided test and kept only members who answered both questions.
+
+```{r}
+h2 <- na.omit(survey[c("q8r", "q30")])
+difference <- h2$q8r - h2$q30
+cat("Complete pairs:", nrow(h2), "of", nrow(survey), "\n")
+print(round(rbind(mean = sapply(h2, mean), SD = sapply(h2, sd)), 3))
+print(table(difference))
+t.test(h2$q8r, h2$q30, paired = TRUE)
+```
+
+There were **107 complete pairs**. The mean loan rate rating was 3.14 and the mean agreement that rates were lower was 3.06. The average paired difference was **0.084 points** (95% CI [−0.193, 0.362]), with **t(106) = 0.60, p = .549**. The data give little evidence of a mean difference in these scores. The confidence interval leaves room for small differences in either direction. The two questions also have different response labels, so the comparison is about the numeric scores.
+
+## Appendix
+
+- [GitHub repository](https://github.com/Spencerconway0/IBM-6500)
+- [GitHub Pages report](https://spencerconway0.github.io/IBM-6500/ic-case31-h1-h2.html)
+- [Instructor’s Case 31 materials and prepared SPSS file](https://github.com/jaejungca/case31)
+- [Instructor’s Case 31 analysis example](https://github.com/jaejungca/case31/blob/main/Jung_Jae_case31_analysis_present-all.qmd)
