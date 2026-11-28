@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Spencer Conway" />
+  <title>Case 31 Data Analysis for R3, R6, and R4</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Case 31 Data Analysis for R3, R6, and R4</h1>
+<p class="author">Spencer Conway</p>
+</header>
+<style>
+body { max-width: 65rem; margin: 2rem auto 4rem; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; color: #222; }
+h1,h2,h3 { line-height: 1.2; }
+pre { background: #f4f4f4; padding: .85rem; overflow-x: auto; font-size: .87rem; }
+summary { cursor: pointer; }
+</style>
+<h2 id="data-and-scoring">Data and scoring</h2>
+<p>I used the instructor’s prepared Case 31 SPSS file, which has 128
+records. I averaged Q3–Q6 to make one employee proficiency score and
+kept Q31–Q34 as separate operations items, following the decisions in my
+previous assignment. For R4, Q38 separates members who live in the
+headquarters area (57) from those who live elsewhere (71). Percentages
+use the number of people who answered each question.</p>
+<p>To rerun the report, install <code>haven</code> in R. The code reads
+the prepared SPSS file if it’s beside the QMD. Otherwise it downloads
+the instructor’s public copy.</p>
+<details>
+<summary>
+Show R setup and test functions
+</summary>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">width =</span> <span class="dv">170</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>sav <span class="ot">&lt;-</span> <span class="st">&quot;Case 31 Data_efcu_Prepped.sav&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(sav)) {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  sav <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.sav&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">download.file</span>(<span class="fu">paste0</span>(<span class="st">&quot;https://raw.githubusercontent.com/jaejungca/case31/main/&quot;</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                       <span class="st">&quot;Case%2031%20Data_efcu_Prepped.sav&quot;</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                sav, <span class="at">mode =</span> <span class="st">&quot;wb&quot;</span>, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">lapply</span>(haven<span class="sc">::</span><span class="fu">read_sav</span>(sav), as.numeric))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>q12[d<span class="sc">$</span>q12 <span class="sc">%in%</span> <span class="dv">3</span>] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>area <span class="ot">&lt;-</span> <span class="fu">factor</span>(d<span class="sc">$</span>q38, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="fu">c</span>(<span class="st">&quot;Headquarters&quot;</span>, <span class="st">&quot;Elsewhere&quot;</span>))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>employee <span class="ot">&lt;-</span> <span class="fu">rowMeans</span>(d[<span class="fu">paste0</span>(<span class="st">&quot;q&quot;</span>, <span class="dv">3</span><span class="sc">:</span><span class="dv">6</span>)])</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>p_text <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="fu">format.pval</span>(p, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">eps =</span> .<span class="dv">001</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>agree <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Strongly disagree&quot;</span>, <span class="st">&quot;Disagree&quot;</span>, <span class="st">&quot;Uncertain&quot;</span>, <span class="st">&quot;Agree&quot;</span>, <span class="st">&quot;Strongly agree&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>accuracy <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Poor&quot;</span>, <span class="st">&quot;Fair&quot;</span>, <span class="st">&quot;Good&quot;</span>, <span class="st">&quot;Excellent&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>overall <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Very poor&quot;</span>, <span class="st">&quot;Poor&quot;</span>, <span class="st">&quot;Average&quot;</span>, <span class="st">&quot;Good&quot;</span>, <span class="st">&quot;Excellent&quot;</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>frequency <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Never&quot;</span>, <span class="st">&quot;Not often enough&quot;</span>, <span class="st">&quot;About right&quot;</span>, <span class="st">&quot;Very often&quot;</span>, <span class="st">&quot;Too often&quot;</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="cf">function</span>(x, labels) {</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">table</span>(<span class="fu">factor</span>(x, <span class="fu">seq_along</span>(labels), labels))</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>distribution <span class="ot">&lt;-</span> <span class="cf">function</span>(x, labels) {</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">counts</span>(x, labels)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">data.frame</span>(<span class="at">n =</span> <span class="fu">as.vector</span>(n), <span class="at">pct =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">as.numeric</span>(<span class="fu">prop.table</span>(n)), <span class="dv">1</span>),</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>                   <span class="at">row.names =</span> <span class="fu">names</span>(n)))</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>one_sample <span class="ot">&lt;-</span> <span class="cf">function</span>(x, benchmark) {</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">t.test</span>(x, <span class="at">mu =</span> benchmark)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(x)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">Mean =</span> <span class="fu">round</span>(<span class="fu">mean</span>(x), <span class="dv">2</span>), <span class="at">SD =</span> <span class="fu">round</span>(<span class="fu">sd</span>(x), <span class="dv">2</span>),</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>             <span class="at">Benchmark =</span> benchmark, <span class="at">t =</span> <span class="fu">round</span>(<span class="fu">unname</span>(fit<span class="sc">$</span>statistic), <span class="dv">2</span>),</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>             <span class="at">df =</span> <span class="fu">unname</span>(fit<span class="sc">$</span>parameter), <span class="at">Lower95 =</span> <span class="fu">round</span>(fit<span class="sc">$</span>conf.int[<span class="dv">1</span>], <span class="dv">2</span>),</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>             <span class="at">Upper95 =</span> <span class="fu">round</span>(fit<span class="sc">$</span>conf.int[<span class="dv">2</span>], <span class="dv">2</span>), <span class="at">p =</span> <span class="fu">p_text</span>(fit<span class="sc">$</span>p.value))</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>group_means <span class="ot">&lt;-</span> <span class="cf">function</span>(item) {</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> d[[item]][d<span class="sc">$</span>area <span class="sc">==</span> <span class="st">&quot;Headquarters&quot;</span>]</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> d[[item]][d<span class="sc">$</span>area <span class="sc">==</span> <span class="st">&quot;Elsewhere&quot;</span>]</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">t.test</span>(x, y)</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>  describe <span class="ot">&lt;-</span> <span class="cf">function</span>(z) {</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    z <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(z)</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sprintf</span>(<span class="st">&quot;%d / %.2f / %.2f&quot;</span>, <span class="fu">length</span>(z), <span class="fu">mean</span>(z), <span class="fu">sd</span>(z))</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Item =</span> item, <span class="at">HQ =</span> <span class="fu">describe</span>(x), <span class="at">Elsewhere =</span> <span class="fu">describe</span>(y),</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>             <span class="at">Diff =</span> <span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">-</span> <span class="fu">mean</span>(y, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>),</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>             <span class="at">Lower95 =</span> <span class="fu">round</span>(fit<span class="sc">$</span>conf.int[<span class="dv">1</span>], <span class="dv">2</span>), <span class="at">Upper95 =</span> <span class="fu">round</span>(fit<span class="sc">$</span>conf.int[<span class="dv">2</span>], <span class="dv">2</span>),</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>             <span class="at">t =</span> <span class="fu">round</span>(<span class="fu">unname</span>(fit<span class="sc">$</span>statistic), <span class="dv">2</span>), <span class="at">df =</span> <span class="fu">round</span>(<span class="fu">unname</span>(fit<span class="sc">$</span>parameter), <span class="dv">1</span>),</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>             <span class="at">p =</span> fit<span class="sc">$</span>p.value)</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>group_counts <span class="ot">&lt;-</span> <span class="cf">function</span>(item, labels) {</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>  tab <span class="ot">&lt;-</span> <span class="fu">table</span>(d<span class="sc">$</span>area, <span class="fu">factor</span>(d[[item]], <span class="fu">seq_along</span>(labels), labels))</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  observed <span class="ot">&lt;-</span> tab[, <span class="fu">colSums</span>(tab) <span class="sc">&gt;</span> <span class="dv">0</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(<span class="fu">chisq.test</span>(observed, <span class="at">correct =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>  sparse <span class="ot">&lt;-</span> <span class="fu">any</span>(test<span class="sc">$</span>expected <span class="sc">&lt;</span> <span class="dv">5</span>)</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="cf">if</span> (sparse) <span class="fu">fisher.test</span>(observed)<span class="sc">$</span>p.value <span class="cf">else</span> test<span class="sc">$</span>p.value</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>  row_summary <span class="ot">&lt;-</span> <span class="cf">function</span>(i) {</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">sprintf</span>(<span class="st">&quot;%d (%.1f%%)&quot;</span>, tab[i, ], <span class="dv">100</span> <span class="sc">*</span> <span class="fu">prop.table</span>(tab, <span class="dv">1</span>)[i, ]), <span class="at">collapse =</span> <span class="st">&quot; / &quot;</span>)</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Item =</span> item, <span class="at">HQ_n =</span> <span class="fu">sum</span>(tab[<span class="dv">1</span>, ]), <span class="at">Else_n =</span> <span class="fu">sum</span>(tab[<span class="dv">2</span>, ]),</span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>             <span class="at">HQ =</span> <span class="fu">row_summary</span>(<span class="dv">1</span>), <span class="at">Elsewhere =</span> <span class="fu">row_summary</span>(<span class="dv">2</span>),</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>             <span class="at">Test =</span> <span class="cf">if</span> (sparse) <span class="st">&quot;Fisher&quot;</span> <span class="cf">else</span> <span class="st">&quot;Chi-square&quot;</span>,</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>             <span class="at">X2 =</span> <span class="cf">if</span> (sparse) <span class="cn">NA_real_</span> <span class="cf">else</span> <span class="fu">round</span>(<span class="fu">unname</span>(test<span class="sc">$</span>statistic), <span class="dv">2</span>),</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>             <span class="at">df =</span> <span class="cf">if</span> (sparse) <span class="cn">NA_real_</span> <span class="cf">else</span> <span class="fu">unname</span>(test<span class="sc">$</span>parameter), <span class="at">p =</span> p)</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>display_tests <span class="ot">&lt;-</span> <span class="cf">function</span>(out, <span class="at">adjusted =</span> <span class="cn">FALSE</span>) {</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (adjusted) out<span class="sc">$</span>Holm_p <span class="ot">&lt;-</span> <span class="fu">p_text</span>(<span class="fu">p.adjust</span>(out<span class="sc">$</span>p, <span class="at">method =</span> <span class="st">&quot;holm&quot;</span>))</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>  out<span class="sc">$</span>p <span class="ot">&lt;-</span> <span class="fu">p_text</span>(out<span class="sc">$</span>p)</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(out, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">right =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</details>
+<h2 id="r3.-how-did-members-rate-employees">R3. How did members rate
+employees?</h2>
+<p>Q3 covers courtesy, Q4 helpfulness, Q5 professionalism, and Q6
+availability. The composite is on a 1–5 agreement scale. I compared its
+mean with 4, which means “Agree.”</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>employee_items <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;q&quot;</span>, <span class="dv">3</span><span class="sc">:</span><span class="dv">6</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (item <span class="cf">in</span> employee_items) {</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="fu">toupper</span>(item), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distribution</span>(d[[item]], agree)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Employee score compared with 4</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">one_sample</span>(d<span class="sc">$</span>employee, <span class="dv">4</span>), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<pre class="text"><code>Q3
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           0  0.0
+Uncertain         13 10.2
+Agree             57 44.5
+Strongly agree    58 45.3
+
+Q4
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           1  0.8
+Uncertain         14 10.9
+Agree             57 44.5
+Strongly agree    56 43.8
+
+Q5
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           0  0.0
+Uncertain         23 18.0
+Agree             72 56.2
+Strongly agree    33 25.8
+
+Q6
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           4  3.1
+Uncertain         23 18.0
+Agree             60 46.9
+Strongly agree    41 32.0
+
+Employee score compared with 4
+   n Mean   SD Benchmark    t  df Lower95 Upper95      p
+ 128 4.21 0.59         4 3.91 127     4.1    4.31 &lt;0.001</code></pre>
+<p>The average employee score was <strong>4.21 out of 5</strong> (SD =
+0.59, 95% CI [4.10, 4.31]). It was above the “Agree” benchmark, t(127) =
+3.91, p &lt; .001. Courtesy had the highest share of agree or strongly
+agree responses (89.8%). Availability had the lowest (78.9%), though
+most respondents still rated it positively.</p>
+<h2 id="r6.-how-did-members-rate-credit-union-operations">R6. How did
+members rate credit union operations?</h2>
+<p>I looked at how often members receive statements (Q9r), statement
+accuracy (Q10r), ease of understanding statements (Q11), and account
+confidentiality (Q12). I also looked at confidentiality of personal
+financial information (Q31), how promptly applications are processed
+(Q32), whether services meet members’ needs (Q33), whether applications
+are easy (Q34), and the overall operations rating (Q37r).</p>
+<h3 id="response-counts-and-percentages">Response counts and
+percentages</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>category_items <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">q9r =</span> frequency, <span class="at">q11 =</span> <span class="fu">c</span>(<span class="st">&quot;Yes&quot;</span>, <span class="st">&quot;No&quot;</span>), <span class="at">q12 =</span> <span class="fu">c</span>(<span class="st">&quot;Yes&quot;</span>, <span class="st">&quot;No&quot;</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>rating_items <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">q10r =</span> accuracy, <span class="at">q31 =</span> agree, <span class="at">q32 =</span> agree,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                     <span class="at">q33 =</span> agree, <span class="at">q34 =</span> agree, <span class="at">q37r =</span> overall)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (item <span class="cf">in</span> <span class="fu">names</span>(<span class="fu">c</span>(category_items, rating_items))) {</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="fu">toupper</span>(item), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distribution</span>(d[[item]], <span class="fu">c</span>(category_items, rating_items)[[item]])</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre class="text"><code>Q9R
+                  n  pct
+Never             0  0.0
+Not often enough 29 22.7
+About right      99 77.3
+Very often        0  0.0
+Too often         0  0.0
+
+Q11
+      n  pct
+Yes 125 97.7
+No    3  2.3
+
+Q12
+     n  pct
+Yes 74 69.8
+No  32 30.2
+
+Q10R
+           n  pct
+Poor       2  1.6
+Fair       4  3.1
+Good      54 42.2
+Excellent 68 53.1
+
+Q31
+                   n  pct
+Strongly disagree  1  0.8
+Disagree           0  0.0
+Uncertain         27 21.1
+Agree             77 60.2
+Strongly agree    23 18.0
+
+Q32
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           6  4.7
+Uncertain         45 35.2
+Agree             56 43.8
+Strongly agree    21 16.4
+
+Q33
+                   n  pct
+Strongly disagree  0  0.0
+Disagree           7  5.5
+Uncertain         45 35.2
+Agree             69 53.9
+Strongly agree     7  5.5
+
+Q34
+                   n  pct
+Strongly disagree  2  1.6
+Disagree          14 10.9
+Uncertain         38 29.7
+Agree             71 55.5
+Strongly agree     3  2.3
+
+Q37R
+           n  pct
+Very poor  1  0.8
+Poor       2  1.7
+Average   16 13.2
+Good      71 58.7
+Excellent 31 25.6</code></pre>
+<h3 id="tests-against-benchmarks">Tests against benchmarks</h3>
+<p>I used the same reference points as in my earlier Case 31 report. For
+Q9r, the benchmark is an even split across its five response options.
+For Q11–Q12, it is a 50/50 split. The rating tests use 3 as the
+comparison value. That means “Good” for statement accuracy, “Uncertain”
+for Q31–Q34, and “Average” for the overall rating.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>gof <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(category_items), <span class="cf">function</span>(item) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  fit <span class="ot">&lt;-</span> <span class="fu">chisq.test</span>(<span class="fu">counts</span>(d[[item]], category_items[[item]]))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Item =</span> item, <span class="at">X2 =</span> <span class="fu">round</span>(<span class="fu">unname</span>(fit<span class="sc">$</span>statistic), <span class="dv">2</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">df =</span> <span class="fu">unname</span>(fit<span class="sc">$</span>parameter), <span class="at">p =</span> <span class="fu">p_text</span>(fit<span class="sc">$</span>p.value))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(gof, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">One-sample t-tests</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ratings <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(rating_items), <span class="cf">function</span>(item) {</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cbind</span>(<span class="at">Item =</span> item, <span class="fu">one_sample</span>(d[[item]], <span class="dv">3</span>))</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(ratings, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<pre class="text"><code>Item     X2 df      p
+  q9r 287.70  4 &lt;0.001
+  q11 116.28  1 &lt;0.001
+  q12  16.64  1 &lt;0.001
+
+One-sample t-tests
+ Item   n Mean   SD Benchmark     t  df Lower95 Upper95      p
+ q10r 128 3.47 0.64         3  8.30 127    3.36    3.58 &lt;0.001
+  q31 128 3.95 0.68         3 15.74 127    3.83    4.06 &lt;0.001
+  q32 128 3.72 0.79         3 10.25 127    3.58    3.86 &lt;0.001
+  q33 128 3.59 0.68         3  9.87 127    3.47    3.71 &lt;0.001
+  q34 128 3.46 0.78         3  6.66 127    3.32    3.60 &lt;0.001
+ q37r 121 4.07 0.73         3 16.12 120    3.94    4.20 &lt;0.001</code></pre>
+<ul>
+<li>Most members said statement frequency was about right (77.3%), and
+almost all said their statements were easy to understand (97.7%). Of
+those who answered Q12, 69.8% said the credit union kept their account
+information confidential. Twenty-two people did not answer Q12. Each of
+these response distributions differed from its equal-share benchmark
+(all p &lt; .001).</li>
+<li>Statement accuracy averaged 3.47 on the four-point scale, above
+“Good.” The overall operations rating averaged 4.07 out of 5, and 84.3%
+of people who rated it chose good or excellent. Both means were above
+their benchmarks (p &lt; .001).</li>
+<li>All four agreement items averaged above “Uncertain” (all p &lt;
+.001). Keeping personal financial information confidential had the
+highest mean (3.95). Ease of completing loan applications had the lowest
+(3.46), making it the weakest of the four items.</li>
+</ul>
+<h2 id="r4.-did-the-answers-differ-by-where-members-lived">R4. Did the
+answers differ by where members lived?</h2>
+<p>For score comparisons, I used two-sided Welch t-tests. The difference
+and confidence interval are for headquarters minus elsewhere. The group
+summaries show <strong>n / mean / SD</strong>. For categorical
+questions, I used Pearson’s chi-square test or Fisher’s exact test if
+any expected count was under five. I removed categories with zero
+responses across both groups from the test and kept them in the
+distributions. I show both raw and Holm-adjusted p-values for R4b and
+R4c, adjusting within each set of questions. I used .05 to interpret the
+tests.</p>
+<h3 id="r4a.-employee-proficiency">R4a. Employee proficiency</h3>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">display_tests</span>(<span class="fu">group_means</span>(<span class="st">&quot;employee&quot;</span>))</span></code></pre></div>
+<pre class="text"><code>Item     HQ               Elsewhere        Diff Lower95 Upper95 t   df    p    
+ employee 57 / 4.28 / 0.57 71 / 4.14 / 0.61 0.14 -0.07   0.34    1.3 122.5 0.195</code></pre>
+<p>The headquarters group averaged <strong>4.28</strong>, compared with
+<strong>4.14</strong> elsewhere. The estimated gap was 0.14 points (95%
+CI [−0.07, 0.34], p = .195). The data give little evidence of a
+residence difference in employee ratings.</p>
+<h3 id="r4b.-service-awareness-and-use">R4b. Service awareness and
+use</h3>
+<p>Each group’s responses are shown in this order: <strong>unaware /
+aware but never used / aware and used</strong>. The service names follow
+Q13–Q26 in the survey.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Questions</th>
+<th>Services in question order</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q13–Q17</td>
+<td>Regular share account, special subaccounts, Christmas club account,
+IRA, Master credit card</td>
+</tr>
+<tr class="even">
+<td>Q18–Q22</td>
+<td>Signature loans, new car loans, late-model car loans, older-model
+car loans, household goods loans</td>
+</tr>
+<tr class="odd">
+<td>Q23–Q26</td>
+<td>Recreational loans, share collateralized loans, IRA loans, line of
+credit loans</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>services <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;q&quot;</span>, <span class="dv">13</span><span class="sc">:</span><span class="dv">26</span>, <span class="st">&quot;r&quot;</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>awareness <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Unaware&quot;</span>, <span class="st">&quot;Aware, never used&quot;</span>, <span class="st">&quot;Aware and used&quot;</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>r4b <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(services, group_counts, <span class="at">labels =</span> awareness))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">display_tests</span>(r4b, <span class="at">adjusted =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<pre class="text"><code>Item HQ_n Else_n HQ                                   Elsewhere                            Test       X2   df p     Holm_p
+ q13r 57   71     34 (59.6%) / 16 (28.1%) / 7 (12.3%)  49 (69.0%) / 16 (22.5%) / 6 (8.5%)   Chi-square 1.27  2 0.529 1     
+ q14r 57   71     22 (38.6%) / 31 (54.4%) / 4 (7.0%)   24 (33.8%) / 39 (54.9%) / 8 (11.3%)  Chi-square 0.81  2 0.666 1     
+ q15r 57   71     17 (29.8%) / 35 (61.4%) / 5 (8.8%)   25 (35.2%) / 40 (56.3%) / 6 (8.5%)   Fisher       NA NA 0.860 1     
+ q16r 57   71     16 (28.1%) / 27 (47.4%) / 14 (24.6%) 19 (26.8%) / 37 (52.1%) / 15 (21.1%) Chi-square 0.33  2 0.849 1     
+ q17r 57   71     10 (17.5%) / 22 (38.6%) / 25 (43.9%) 5 (7.0%) / 35 (49.3%) / 31 (43.7%)   Chi-square 3.79  2 0.150 1     
+ q18r 57   71     4 (7.0%) / 45 (78.9%) / 8 (14.0%)    1 (1.4%) / 59 (83.1%) / 11 (15.5%)   Fisher       NA NA 0.319 1     
+ q19r 57   71     2 (3.5%) / 45 (78.9%) / 10 (17.5%)   3 (4.2%) / 54 (76.1%) / 14 (19.7%)   Fisher       NA NA 0.938 1     
+ q20r 57   71     8 (14.0%) / 43 (75.4%) / 6 (10.5%)   4 (5.6%) / 59 (83.1%) / 8 (11.3%)    Chi-square 2.63  2 0.269 1     
+ q21r 57   71     15 (26.3%) / 38 (66.7%) / 4 (7.0%)   18 (25.4%) / 45 (63.4%) / 8 (11.3%)  Chi-square 0.67  2 0.714 1     
+ q22r 57   71     19 (33.3%) / 33 (57.9%) / 5 (8.8%)   18 (25.4%) / 47 (66.2%) / 6 (8.5%)   Fisher       NA NA 0.622 1     
+ q23r 57   71     22 (38.6%) / 30 (52.6%) / 5 (8.8%)   33 (46.5%) / 30 (42.3%) / 8 (11.3%)  Chi-square 1.38  2 0.502 1     
+ q24r 57   71     31 (54.4%) / 25 (43.9%) / 1 (1.8%)   38 (53.5%) / 32 (45.1%) / 1 (1.4%)   Fisher       NA NA 1.000 1     
+ q25r 57   71     36 (63.2%) / 21 (36.8%) / 0 (0.0%)   42 (59.2%) / 25 (35.2%) / 4 (5.6%)   Fisher       NA NA 0.242 1     
+ q26r 57   71     0 (0.0%) / 37 (64.9%) / 20 (35.1%)   0 (0.0%) / 43 (60.6%) / 28 (39.4%)   Chi-square 0.26  1 0.613 1</code></pre>
+<p>None of the 14 services showed a statistically significant difference
+in awareness and use by residence, even before adjustment. For example,
+40.4% of the headquarters group and 31.0% of the elsewhere group knew
+about the regular share account, but the overall response pattern for
+that service had p = .529.</p>
+<h3 id="r4c.-views-of-operations">R4c. Views of operations</h3>
+<p>For Q9r the counts follow the same response order as the R6 table,
+and Q11 and Q12 are in Yes / No order. Each of the other six operations
+ratings has its own Welch test. The final table shows how many people
+selected each rating from low to high, by group.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>r4c_categories <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(category_items), <span class="cf">function</span>(item) {</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_counts</span>(item, category_items[[item]])</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>r4c_ratings <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(rating_items), group_means))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>adjusted <span class="ot">&lt;-</span> <span class="fu">p.adjust</span>(<span class="fu">c</span>(r4c_categories<span class="sc">$</span>p, r4c_ratings<span class="sc">$</span>p), <span class="at">method =</span> <span class="st">&quot;holm&quot;</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>r4c_categories<span class="sc">$</span>Holm_p <span class="ot">&lt;-</span> <span class="fu">p_text</span>(adjusted[<span class="fu">seq_len</span>(<span class="fu">nrow</span>(r4c_categories))])</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>r4c_ratings<span class="sc">$</span>Holm_p <span class="ot">&lt;-</span> <span class="fu">p_text</span>(<span class="fu">tail</span>(adjusted, <span class="fu">nrow</span>(r4c_ratings)))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="fu">display_tests</span>(r4c_categories)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Welch t-tests</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="fu">display_tests</span>(r4c_ratings)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Rating counts from lowest to highest response</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>rating_counts <span class="ot">&lt;-</span> <span class="cf">function</span>(item) {</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  labels <span class="ot">&lt;-</span> rating_items[[item]]</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  tab <span class="ot">&lt;-</span> <span class="fu">table</span>(d<span class="sc">$</span>area, <span class="fu">factor</span>(d[[item]], <span class="fu">seq_along</span>(labels), labels))</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">Item =</span> item, <span class="at">HQ =</span> <span class="fu">paste</span>(tab[<span class="dv">1</span>, ], <span class="at">collapse =</span> <span class="st">&quot; / &quot;</span>),</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">Elsewhere =</span> <span class="fu">paste</span>(tab[<span class="dv">2</span>, ], <span class="at">collapse =</span> <span class="st">&quot; / &quot;</span>))</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">as.data.frame</span>(<span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(rating_items), rating_counts))),</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>      <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">right =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<pre class="text"><code>Item HQ_n Else_n HQ                                                       Elsewhere                                                Test       X2   df p     Holm_p
+ q9r  57   71     0 (0.0%) / 12 (21.1%) / 45 (78.9%) / 0 (0.0%) / 0 (0.0%) 0 (0.0%) / 17 (23.9%) / 54 (76.1%) / 0 (0.0%) / 0 (0.0%) Chi-square 0.15  1 0.698 1     
+ q11  57   71     55 (96.5%) / 2 (3.5%)                                    70 (98.6%) / 1 (1.4%)                                    Fisher       NA NA 0.585 1     
+ q12  49   57     31 (63.3%) / 18 (36.7%)                                  43 (75.4%) / 14 (24.6%)                                  Chi-square 1.85  1 0.173 1     
+
+Welch t-tests
+ Item HQ               Elsewhere        Diff  Lower95 Upper95 t     df    p      Holm_p
+ q10r 57 / 3.49 / 0.66 71 / 3.45 / 0.63  0.04 -0.19    0.27    0.35 117.5 0.7244 1.000 
+ q31  57 / 4.05 / 0.67 71 / 3.86 / 0.68  0.19 -0.04    0.43    1.62 121.3 0.1088 0.870 
+ q32  57 / 3.68 / 0.81 71 / 3.75 / 0.79 -0.06 -0.34    0.22   -0.44 118.9 0.6614 1.000 
+ q33  57 / 3.60 / 0.73 71 / 3.59 / 0.65  0.00 -0.24    0.25    0.04 112.9 0.9681 1.000 
+ q34  57 / 3.28 / 0.92 71 / 3.61 / 0.62 -0.32 -0.61   -0.04   -2.28  94.2 0.0249 0.224 
+ q37r 54 / 4.02 / 0.66 67 / 4.10 / 0.78 -0.09 -0.35    0.17   -0.66 118.7 0.5127 1.000 
+
+Rating counts from lowest to highest response
+ Item HQ                   Elsewhere           
+ q10r 1 / 2 / 22 / 32      1 / 2 / 32 / 36     
+ q31  0 / 0 / 11 / 32 / 14 1 / 0 / 16 / 45 / 9 
+ q32  0 / 3 / 21 / 24 / 9  0 / 3 / 24 / 32 / 12
+ q33  0 / 3 / 22 / 27 / 5  0 / 4 / 23 / 42 / 2 
+ q34  2 / 10 / 17 / 26 / 2 0 / 4 / 21 / 45 / 1 
+ q37r 0 / 0 / 11 / 31 / 12 1 / 2 / 5 / 40 / 19</code></pre>
+<p>Ease of completing loan applications (Q34) was the only operations
+item with an unadjusted p-value below .05. Headquarters respondents
+rated it lower (3.28 vs. 3.61, difference −0.32, 95% CI [−0.61, −0.04],
+p = .025). After adjusting for the nine operations comparisons, its
+p-value was .224. I’d treat that gap as a possible pattern, since none
+of the operations comparisons met the .05 cutoff after adjustment.</p>
+<h2 id="appendix">Appendix</h2>
+<ul>
+<li><a href="https://github.com/Spencerconway0/IBM-6500">GitHub
+repository</a></li>
+<li><a
+href="https://spencerconway0.github.io/IBM-6500/ic-case31-r3-r6-r4.html">GitHub
+Pages report</a></li>
+<li><a
+href="https://spencerconway0.github.io/IBM-6500/ic-case31-reliability-factor.html">Previous
+reliability and factor analysis</a></li>
+<li><a href="https://github.com/jaejungca/case31">Instructor’s Case 31
+materials and prepared SPSS data</a></li>
+</ul>
+</body>
+</html>

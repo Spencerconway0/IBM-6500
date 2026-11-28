@@ -1,0 +1,230 @@
+---
+title: "Case 31 Data Analysis for R3, R6, and R4"
+author: "Spencer Conway"
+format:
+  html:
+    theme: none
+    embed-resources: true
+---
+
+<style>
+body { max-width: 65rem; margin: 2rem auto 4rem; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; color: #222; }
+h1,h2,h3 { line-height: 1.2; }
+pre { background: #f4f4f4; padding: .85rem; overflow-x: auto; font-size: .87rem; }
+summary { cursor: pointer; }
+</style>
+
+## Data and scoring
+
+I used the instructor’s prepared Case 31 SPSS file, which has 128 records. I averaged Q3–Q6 to make one employee proficiency score and kept Q31–Q34 as separate operations items, following the decisions in my previous assignment. For R4, Q38 separates members who live in the headquarters area (57) from those who live elsewhere (71). Percentages use the number of people who answered each question.
+
+To rerun the report, install `haven` in R. The code reads the prepared SPSS file if it’s beside the QMD. Otherwise it downloads the instructor’s public copy.
+
+<details>
+<summary>Show R setup and test functions</summary>
+
+```{r}
+#| label: setup
+options(width = 170)
+sav <- "Case 31 Data_efcu_Prepped.sav"
+if (!file.exists(sav)) {
+  sav <- tempfile(fileext = ".sav")
+  download.file(paste0("https://raw.githubusercontent.com/jaejungca/case31/main/",
+                       "Case%2031%20Data_efcu_Prepped.sav"),
+                sav, mode = "wb", quiet = TRUE)
+}
+d <- as.data.frame(lapply(haven::read_sav(sav), as.numeric))
+
+d$q12[d$q12 %in% 3] <- NA
+d$area <- factor(d$q38, 1:2, c("Headquarters", "Elsewhere"))
+d$employee <- rowMeans(d[paste0("q", 3:6)])
+p_text <- function(p) format.pval(p, digits = 3, eps = .001)
+agree <- c("Strongly disagree", "Disagree", "Uncertain", "Agree", "Strongly agree")
+accuracy <- c("Poor", "Fair", "Good", "Excellent")
+overall <- c("Very poor", "Poor", "Average", "Good", "Excellent")
+frequency <- c("Never", "Not often enough", "About right", "Very often", "Too often")
+
+counts <- function(x, labels) {
+  table(factor(x, seq_along(labels), labels))
+}
+
+distribution <- function(x, labels) {
+  n <- counts(x, labels)
+  print(data.frame(n = as.vector(n), pct = round(100 * as.numeric(prop.table(n)), 1),
+                   row.names = names(n)))
+}
+
+one_sample <- function(x, benchmark) {
+  fit <- t.test(x, mu = benchmark)
+  x <- na.omit(x)
+  data.frame(n = length(x), Mean = round(mean(x), 2), SD = round(sd(x), 2),
+             Benchmark = benchmark, t = round(unname(fit$statistic), 2),
+             df = unname(fit$parameter), Lower95 = round(fit$conf.int[1], 2),
+             Upper95 = round(fit$conf.int[2], 2), p = p_text(fit$p.value))
+}
+
+group_means <- function(item) {
+  x <- d[[item]][d$area == "Headquarters"]
+  y <- d[[item]][d$area == "Elsewhere"]
+  fit <- t.test(x, y)
+  describe <- function(z) {
+    z <- na.omit(z)
+    sprintf("%d / %.2f / %.2f", length(z), mean(z), sd(z))
+  }
+  data.frame(Item = item, HQ = describe(x), Elsewhere = describe(y),
+             Diff = round(mean(x, na.rm = TRUE) - mean(y, na.rm = TRUE), 2),
+             Lower95 = round(fit$conf.int[1], 2), Upper95 = round(fit$conf.int[2], 2),
+             t = round(unname(fit$statistic), 2), df = round(unname(fit$parameter), 1),
+             p = fit$p.value)
+}
+
+group_counts <- function(item, labels) {
+  tab <- table(d$area, factor(d[[item]], seq_along(labels), labels))
+  observed <- tab[, colSums(tab) > 0, drop = FALSE]
+  test <- suppressWarnings(chisq.test(observed, correct = FALSE))
+  sparse <- any(test$expected < 5)
+  p <- if (sparse) fisher.test(observed)$p.value else test$p.value
+  row_summary <- function(i) {
+    paste(sprintf("%d (%.1f%%)", tab[i, ], 100 * prop.table(tab, 1)[i, ]), collapse = " / ")
+  }
+  data.frame(Item = item, HQ_n = sum(tab[1, ]), Else_n = sum(tab[2, ]),
+             HQ = row_summary(1), Elsewhere = row_summary(2),
+             Test = if (sparse) "Fisher" else "Chi-square",
+             X2 = if (sparse) NA_real_ else round(unname(test$statistic), 2),
+             df = if (sparse) NA_real_ else unname(test$parameter), p = p)
+}
+
+display_tests <- function(out, adjusted = FALSE) {
+  if (adjusted) out$Holm_p <- p_text(p.adjust(out$p, method = "holm"))
+  out$p <- p_text(out$p)
+  print(out, row.names = FALSE, right = FALSE)
+}
+```
+
+</details>
+
+## R3. How did members rate employees?
+
+Q3 covers courtesy, Q4 helpfulness, Q5 professionalism, and Q6 availability. The composite is on a 1–5 agreement scale. I compared its mean with 4, which means “Agree.”
+
+```{r}
+#| label: r3
+employee_items <- paste0("q", 3:6)
+for (item in employee_items) {
+  cat("\n", toupper(item), "\n", sep = "")
+  distribution(d[[item]], agree)
+}
+cat("\nEmployee score compared with 4\n")
+print(one_sample(d$employee, 4), row.names = FALSE)
+```
+
+The average employee score was **4.21 out of 5** (SD = 0.59, 95% CI [4.10, 4.31]). It was above the “Agree” benchmark, t(127) = 3.91, p < .001. Courtesy had the highest share of agree or strongly agree responses (89.8%). Availability had the lowest (78.9%), though most respondents still rated it positively.
+
+## R6. How did members rate credit union operations?
+
+I looked at how often members receive statements (Q9r), statement accuracy (Q10r), ease of understanding statements (Q11), and account confidentiality (Q12). I also looked at confidentiality of personal financial information (Q31), how promptly applications are processed (Q32), whether services meet members’ needs (Q33), whether applications are easy (Q34), and the overall operations rating (Q37r).
+
+### Response counts and percentages
+
+```{r}
+#| label: r6-distributions
+category_items <- list(q9r = frequency, q11 = c("Yes", "No"), q12 = c("Yes", "No"))
+rating_items <- list(q10r = accuracy, q31 = agree, q32 = agree,
+                     q33 = agree, q34 = agree, q37r = overall)
+for (item in names(c(category_items, rating_items))) {
+  cat("\n", toupper(item), "\n", sep = "")
+  distribution(d[[item]], c(category_items, rating_items)[[item]])
+}
+```
+
+### Tests against benchmarks
+
+I used the same reference points as in my earlier Case 31 report. For Q9r, the benchmark is an even split across its five response options. For Q11–Q12, it is a 50/50 split. The rating tests use 3 as the comparison value. That means “Good” for statement accuracy, “Uncertain” for Q31–Q34, and “Average” for the overall rating.
+
+```{r}
+#| label: r6-tests
+gof <- do.call(rbind, lapply(names(category_items), function(item) {
+  fit <- chisq.test(counts(d[[item]], category_items[[item]]))
+  data.frame(Item = item, X2 = round(unname(fit$statistic), 2),
+             df = unname(fit$parameter), p = p_text(fit$p.value))
+}))
+print(gof, row.names = FALSE)
+cat("\nOne-sample t-tests\n")
+ratings <- do.call(rbind, lapply(names(rating_items), function(item) {
+  cbind(Item = item, one_sample(d[[item]], 3))
+}))
+print(ratings, row.names = FALSE)
+```
+
+- Most members said statement frequency was about right (77.3%), and almost all said their statements were easy to understand (97.7%). Of those who answered Q12, 69.8% said the credit union kept their account information confidential. Twenty-two people did not answer Q12. Each of these response distributions differed from its equal-share benchmark (all p < .001).
+- Statement accuracy averaged 3.47 on the four-point scale, above “Good.” The overall operations rating averaged 4.07 out of 5, and 84.3% of people who rated it chose good or excellent. Both means were above their benchmarks (p < .001).
+- All four agreement items averaged above “Uncertain” (all p < .001). Keeping personal financial information confidential had the highest mean (3.95). Ease of completing loan applications had the lowest (3.46), making it the weakest of the four items.
+
+## R4. Did the answers differ by where members lived?
+
+For score comparisons, I used two-sided Welch t-tests. The difference and confidence interval are for headquarters minus elsewhere. The group summaries show **n / mean / SD**. For categorical questions, I used Pearson’s chi-square test or Fisher’s exact test if any expected count was under five. I removed categories with zero responses across both groups from the test and kept them in the distributions. I show both raw and Holm-adjusted p-values for R4b and R4c, adjusting within each set of questions. I used .05 to interpret the tests.
+
+### R4a. Employee proficiency
+
+```{r}
+#| label: r4a
+display_tests(group_means("employee"))
+```
+
+The headquarters group averaged **4.28**, compared with **4.14** elsewhere. The estimated gap was 0.14 points (95% CI [−0.07, 0.34], p = .195). The data give little evidence of a residence difference in employee ratings.
+
+### R4b. Service awareness and use
+
+Each group’s responses are shown in this order: **unaware / aware but never used / aware and used**. The service names follow Q13–Q26 in the survey.
+
+| Questions | Services in question order |
+|---|---|
+| Q13–Q17 | Regular share account, special subaccounts, Christmas club account, IRA, Master credit card |
+| Q18–Q22 | Signature loans, new car loans, late-model car loans, older-model car loans, household goods loans |
+| Q23–Q26 | Recreational loans, share collateralized loans, IRA loans, line of credit loans |
+
+```{r}
+#| label: r4b
+services <- paste0("q", 13:26, "r")
+awareness <- c("Unaware", "Aware, never used", "Aware and used")
+r4b <- do.call(rbind, lapply(services, group_counts, labels = awareness))
+display_tests(r4b, adjusted = TRUE)
+```
+
+None of the 14 services showed a statistically significant difference in awareness and use by residence, even before adjustment. For example, 40.4% of the headquarters group and 31.0% of the elsewhere group knew about the regular share account, but the overall response pattern for that service had p = .529.
+
+### R4c. Views of operations
+
+For Q9r the counts follow the same response order as the R6 table, and Q11 and Q12 are in Yes / No order. Each of the other six operations ratings has its own Welch test. The final table shows how many people selected each rating from low to high, by group.
+
+```{r}
+#| label: r4c
+r4c_categories <- do.call(rbind, lapply(names(category_items), function(item) {
+  group_counts(item, category_items[[item]])
+}))
+r4c_ratings <- do.call(rbind, lapply(names(rating_items), group_means))
+adjusted <- p.adjust(c(r4c_categories$p, r4c_ratings$p), method = "holm")
+r4c_categories$Holm_p <- p_text(adjusted[seq_len(nrow(r4c_categories))])
+r4c_ratings$Holm_p <- p_text(tail(adjusted, nrow(r4c_ratings)))
+display_tests(r4c_categories)
+cat("\nWelch t-tests\n")
+display_tests(r4c_ratings)
+cat("\nRating counts from lowest to highest response\n")
+rating_counts <- function(item) {
+  labels <- rating_items[[item]]
+  tab <- table(d$area, factor(d[[item]], seq_along(labels), labels))
+  c(Item = item, HQ = paste(tab[1, ], collapse = " / "),
+    Elsewhere = paste(tab[2, ], collapse = " / "))
+}
+print(as.data.frame(do.call(rbind, lapply(names(rating_items), rating_counts))),
+      row.names = FALSE, right = FALSE)
+```
+
+Ease of completing loan applications (Q34) was the only operations item with an unadjusted p-value below .05. Headquarters respondents rated it lower (3.28 vs. 3.61, difference −0.32, 95% CI [−0.61, −0.04], p = .025). After adjusting for the nine operations comparisons, its p-value was .224. I’d treat that gap as a possible pattern, since none of the operations comparisons met the .05 cutoff after adjustment.
+
+## Appendix
+
+- [GitHub repository](https://github.com/Spencerconway0/IBM-6500)
+- [GitHub Pages report](https://spencerconway0.github.io/IBM-6500/ic-case31-r3-r6-r4.html)
+- [Previous reliability and factor analysis](https://spencerconway0.github.io/IBM-6500/ic-case31-reliability-factor.html)
+- [Instructor’s Case 31 materials and prepared SPSS data](https://github.com/jaejungca/case31)
