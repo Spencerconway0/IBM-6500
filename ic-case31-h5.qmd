@@ -1,0 +1,82 @@
+---
+title: "Case 31 Data Analysis for H5a–H5d"
+author: "Spencer Conway"
+format:
+  html:
+    theme: none
+    embed-resources: true
+---
+
+<style>
+body { max-width: 55rem; margin: 2rem auto 4rem; padding: 0 1rem; font: 16px/1.55 system-ui, sans-serif; color: #222; }
+pre { padding: .75rem; background: #f5f5f5; overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { padding: .4rem .6rem; border-bottom: 1px solid #ddd; text-align: left; }
+</style>
+
+## What I tested
+
+I used one multiple linear regression to see whether four views of the Employees Federal Credit Union were related to its overall operations rating (Q37r). The four hypotheses predict positive relationships. Putting the four items in the same model lets me estimate each relationship while holding the other three ratings constant. I kept Q31–Q34 separate based on the earlier reliability analysis.
+
+| Hypothesis | Predictor |
+|---|---|
+| H5a | Q31. The credit union keeps personal financial information confidential. |
+| H5b | Q32. The credit union processes loan applications promptly. |
+| H5c | Q33. The credit union's financial services meet members' needs. |
+| H5d | Q34. Loan applications are easy to complete. |
+
+Q37r runs from 1 (Very poor) to 5 (Excellent). Q31–Q34 run from 1 (Strongly disagree) to 5 (Strongly agree). I treated the ratings as numeric and used two-sided p-values with a .05 cutoff. To rerun the QMD, install `haven` in R. The code uses the prepared SPSS file beside the QMD or downloads the instructor's public copy.
+
+```{r}
+sav <- "Case 31 Data_efcu_Prepped.sav"
+if (!file.exists(sav)) {
+  sav <- tempfile(fileext = ".sav")
+  download.file(paste0("https://raw.githubusercontent.com/",
+                       "jaejungca/case31/main/Case%2031%20Data_efcu_Prepped.sav"),
+                sav, mode = "wb", quiet = TRUE)
+}
+survey <- as.data.frame(lapply(haven::read_sav(sav), as.numeric))
+```
+
+## Regression results
+
+```{r}
+fit <- lm(q37r ~ q31 + q32 + q33 + q34, data = survey, na.action = na.omit)
+cat("Complete records:", nobs(fit), "of", nrow(survey), "\n")
+print(summary(fit))
+print(round(confint(fit), 3))
+```
+
+The model used **121 of 128 records**. Seven records had a missing overall rating. The four predictors together explained about **30.1%** of the variation in overall ratings (adjusted R² = .276). The overall model was statistically significant, F(4, 116) = 12.46, p < .001.
+
+The coefficients show the estimated change in overall rating for a one-point increase in each item, with the other three ratings held constant.
+
+| Hypothesis | Coefficient | 95% CI | p-value | Interpretation |
+|---|---:|---|---:|---|
+| H5a | 0.188 | [0.012, 0.365] | .036 | Supported. Higher confidence in confidentiality went with a higher overall rating. |
+| H5b | 0.308 | [0.143, 0.472] | < .001 | Supported. Members who rated loan processing as more prompt tended to give a higher overall rating. |
+| H5c | 0.294 | [0.123, 0.466] | < .001 | Supported. Members who felt their financial needs were better met tended to give a higher overall rating. |
+| H5d | −0.068 | [−0.225, 0.089] | .390 | Not supported. The model gave little evidence of an independent relationship for ease of completing applications. |
+
+Prompt processing and meeting members’ needs had the largest positive estimates. These are associations in survey responses. The model does not establish that changing either service would cause overall ratings to rise.
+
+## Model checks
+
+```{r}
+# VIFs from the predictor correlation matrix for the same complete cases.
+predictors <- model.frame(fit)[, c("q31", "q32", "q33", "q34")]
+print(round(diag(solve(cor(predictors))), 2))
+
+print(shapiro.test(residuals(fit)))
+cat("Largest Cook's distance:", round(max(cooks.distance(fit)), 3), "\n")
+```
+
+The VIFs ranged from 1.07 to 1.40, so overlap among the predictors was low. The residuals departed from normality (Shapiro–Wilk p < .001). The largest Cook’s distance was .171, suggesting that some responses may have more influence than others. I kept all complete records and would be especially cautious with H5a because its p-value is close to .05.
+
+## Appendix
+
+- [GitHub repository](https://github.com/Spencerconway0/IBM-6500)
+- [GitHub Pages report](https://spencerconway0.github.io/IBM-6500/ic-case31-h5.html)
+- [Instructor’s Case 31 materials and prepared SPSS data](https://github.com/jaejungca/case31)
+- [Instructor’s analysis example](https://github.com/jaejungca/case31/blob/main/Jung_Jae_case31_analysis_present-all.qmd)
+- [Previous reliability and factor analysis](https://spencerconway0.github.io/IBM-6500/ic-case31-reliability-factor.html)
