@@ -1,0 +1,219 @@
+---
+title: "Case 31: Measurement Model Assessment"
+author: "Spencer Conway"
+date: today
+format:
+  html:
+    theme: none
+    toc: true
+    toc-title: "Contents"
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+---
+
+## Purpose and case context
+
+I used confirmatory factor analysis (CFA) to see whether two groups of survey questions measure two underlying attitudes at the Employees Federal Credit Union. CFA starts with a proposed measurement model. The observed items are the survey answers, and the latent factors are the attitudes those answers are supposed to measure. A standardized loading tells me how strongly an item relates to its factor and in which direction.
+
+Employee proficiency covers courtesy, helpfulness, professionalism, and availability. Operational effectiveness covers statements, confidentiality, loans, and whether financial services meet members’ needs. I expected the factors to be related because members experience both at the same credit union. They cover different things, though. For example, a member could find the employees helpful and still think statements arrive too rarely.
+
+## Data preparation
+
+```{r}
+#| label: import
+library(haven)
+library(lavaan)
+
+sav <- "Case 31 Data_efcu_Prepped.sav"
+if (!file.exists(sav)) {
+  sav <- tempfile(fileext = ".sav")
+  download.file(paste0("https://raw.githubusercontent.com/jaejungca/case31/main/",
+                       "Case%2031%20Data_efcu_Prepped.sav"),
+                sav, mode = "wb", quiet = TRUE)
+}
+raw <- read_sav(sav)
+print(dim(raw))
+print(names(raw))
+
+employee <- paste0("q", 3:6)
+operations <- c("q9r", "q10", "q11", "q12", paste0("q", 31:34))
+items <- c(employee, operations)
+print(sapply(raw[items], function(x) paste(class(x), collapse = ", ")))
+```
+
+The prepared file has 128 records and uses lowercase variable names. Q3–Q6 and Q31–Q34 use five-point agreement scales. Q10 is statement accuracy, from 1 (Excellent) to 4 (Poor). The earlier analysis table shows Q10r in its operations analyses, but I used Q10 as specified in this CFA assignment. Q11 asks whether statements are understandable and Q12 asks whether account information is kept confidential. For both, 1 is Yes and 2 is No. I treated the 22 unlabeled Q12 codes of 3 as missing because the questionnaire gives only Yes and No as substantive answers.
+
+### Verify Q9 reversal
+
+| Original Q9 | Response | Prepared Q9r |
+|---:|---|---:|
+| 1 | Too often | 5 |
+| 2 | Very often | 4 |
+| 3 | About right | 3 |
+| 4 | Not often enough | 2 |
+| 5 | Never | 1 |
+
+```{r}
+#| label: reverse
+q9 <- as.numeric(raw$q9)
+q9r <- as.numeric(raw$q9r)
+stopifnot(identical(is.na(q9), is.na(q9r)),
+          all(q9r == 6 - q9, na.rm = TRUE))
+print(table(Q9 = q9, Q9r = q9r))
+```
+
+All 99 “About right” responses stayed at 3, and all 29 “Not often enough” responses moved from 4 to 2. I used the existing `q9r` without reversing it again. A higher Q9r value means statements arrive more often. “Too often” shows why higher frequency does not necessarily mean better operations.
+
+### Missing values and response distributions
+
+```{r}
+#| label: descriptives
+scores <- as.data.frame(lapply(raw[items], as.numeric))
+scores$q12[scores$q12 %in% 3] <- NA
+print(round(t(sapply(scores, function(x) {
+  c(n = sum(!is.na(x)), missing = sum(is.na(x)),
+    mean = mean(x, na.rm = TRUE), SD = sd(x, na.rm = TRUE))
+})), 2))
+counts <- t(sapply(scores, function(x) as.integer(table(factor(x, 1:5)))))
+colnames(counts) <- paste("Code", 1:5)
+print(counts)
+
+# Subset before creating ordered factors to avoid empty categories in the CFA.
+analysis_data <- scores[complete.cases(scores), , drop = FALSE]
+analysis_data[] <- lapply(analysis_data, ordered)
+print(nrow(analysis_data))
+print(table(analysis_data$q11, analysis_data$q6))
+```
+
+The numeric summaries describe the codes. For the binary items, the counts are easier to interpret than the means. I used listwise deletion, which gives every model estimate the same sample of 106 complete records. The 22 exclusions were all due to Q12. If the excluded members had systematically different experiences, the results might not represent everyone who responded. Codes outside an item’s scale show as zero in the count table.
+
+## Hypothesized measurement model
+
+The two factors each have their own indicators. I allowed the factors to correlate and specified one loading per item with no correlated item errors. I fixed both factor variances to 1 to set the scales. The model has 53 degrees of freedom, so it is overidentified by parameter count. Sparse response categories can still make some estimates unstable.
+
+I used WLSMV because the indicators are ordered ratings or binary responses. The model estimates thresholds for those ordered categories. Other case variables remain observed. For example, Q38 is a residence grouping variable, Q13r records awareness and use of a single service, Q7 and Q8r record individual rate opinions, Q30 records agreement about relative loan rates, and Q37r is a separate overall operations rating. These items do not have multiple indicators in this CFA.
+
+```{r}
+#| label: model
+measurement_model <- '
+  Employee_Proficiencies =~ q3 + q4 + q5 + q6
+  Operational_Effectiveness =~ q9r + q10 + q11 + q12 + q31 + q32 + q33 + q34
+'
+fit <- cfa(measurement_model, data = analysis_data, ordered = items,
+           estimator = "WLSMV", std.lv = TRUE, missing = "listwise")
+print(lavInspect(fit, "converged"))
+print(lavInspect(fit, "post.check"))
+```
+
+## CFA results
+
+### Model fit
+
+```{r}
+#| label: fit-table
+#| results: asis
+md_table <- function(x) {
+  row <- function(z) paste0("| ", paste(z, collapse = " | "), " |")
+  cat("\n", row(names(x)), "\n", row(rep("---", ncol(x))), "\n", sep = "")
+  for (i in seq_len(nrow(x))) cat(row(unlist(x[i, ])), "\n")
+  cat("\n")
+}
+p_text <- function(p) ifelse(p < .001, "< .001", sprintf("%.3f", p))
+
+keys <- c("chisq.scaled", "df.scaled", "pvalue.scaled", "cfi.scaled",
+          "tli.scaled", "rmsea.scaled", "rmsea.ci.lower.scaled",
+          "rmsea.ci.upper.scaled", "srmr")
+measures <- fitMeasures(fit, keys)
+values <- sprintf("%.3f", measures)
+values[2] <- as.character(measures[2])
+values[3] <- p_text(measures[3])
+md_table(data.frame(
+  Measure = c("Scaled chi-square", "Degrees of freedom", "Chi-square p-value",
+              "Scaled CFI", "Scaled TLI", "Scaled RMSEA",
+              "RMSEA 90% CI lower", "RMSEA 90% CI upper", "SRMR"),
+  Value = values
+))
+```
+
+The model converged, but the fit was poor. The scaled chi-square was 242.38 with 53 degrees of freedom (p < .001), CFI was .806, TLI was .758, and both RMSEA and SRMR were .184. These results point to a mismatch between the proposed model and the observed responses.
+
+Lavaan also warned that the estimated ordinal association between Q11 and Q6 was near a boundary and that the parameter covariance matrix was not positive definite. Only two complete cases answered “No” on Q11. I would treat the standard errors, p-values, and confidence intervals as approximate, especially for that item.
+
+### Standardized loadings
+
+```{r}
+#| label: loading-table
+#| results: asis
+standardized <- standardizedSolution(fit)
+loadings <- subset(standardized, op == "=~")
+md_table(data.frame(
+  Factor = ifelse(loadings$lhs == "Employee_Proficiencies", "Employee", "Operations"),
+  Item = toupper(loadings$rhs),
+  Loading = sprintf("%.3f", loadings$est.std),
+  SE = sprintf("%.3f", loadings$se),
+  p = p_text(loadings$pvalue)
+))
+```
+
+All four employee items had strong loadings (.707 to .936, all p < .001). The operations items were more mixed. Q32 and Q33 had moderate to strong positive loadings, but Q12, Q31, and Q34 had small loadings with p-values above .05. Q9r was weak at .443. The negative signs on Q10–Q12 make sense because higher codes represent worse accuracy or a “No” answer. Q11 had a large loading in absolute value, but the rare “No” responses and the large standard error (.396) make that estimate unstable.
+
+### Reliability and convergent validity
+
+I calculated composite reliability and average variance extracted (AVE) on the standardized latent-response scale. These summarize the fitted loadings on the underlying response variables. For the reliability calculation only, I aligned Q10, Q11, and Q12 so that a better answer points upward. This does not change the fitted model. I used .70 for composite reliability and .50 for AVE as rough reference points.
+
+```{r}
+#| label: quality-table
+#| results: asis
+quality <- lapply(split(loadings, loadings$lhs), function(x) {
+  lambda <- x$est.std * ifelse(x$rhs %in% c("q10", "q11", "q12"), -1, 1)
+  error <- 1 - lambda^2
+  c(CR = sum(lambda)^2 / (sum(lambda)^2 + sum(error)),
+    AVE = mean(lambda^2))
+})
+quality <- do.call(rbind, quality)
+md_table(data.frame(Factor = c("Employee", "Operations"),
+                    CR = sprintf("%.3f", quality[, "CR"]),
+                    AVE = sprintf("%.3f", quality[, "AVE"])))
+```
+
+The employee items had composite reliability of .916 and AVE of .734. Together with the consistently strong loadings, that supports treating courtesy, helpfulness, professionalism, and availability as indicators of one attitude. Operations had composite reliability of .693, near the reference point, but AVE was only .286. The proposed operations factor explained less than a third of the average indicator variance on the latent-response scale. The uneven loadings and the unstable Q11 result make this a weak case for combining all eight items.
+
+### Discriminant validity
+
+```{r}
+#| label: factor-correlation
+#| results: asis
+relation <- subset(standardized, op == "~~" & lhs != rhs)
+md_table(data.frame(
+  Correlation = sprintf("%.3f", relation$est.std),
+  Lower95 = sprintf("%.3f", relation$ci.lower),
+  Upper95 = sprintf("%.3f", relation$ci.upper),
+  SharedVariance = sprintf("%.3f", relation$est.std^2)
+))
+```
+
+The factor correlation was .630, with an approximate 95% confidence interval of [.316, .944]. That suggests the factors are related, but the interval is wide. The squared correlation (.397) was below the employee AVE (.734) and above the operations AVE (.286). This check gives mixed evidence of discriminant validity because operations shares more variance with employee proficiency than it captures from its own indicators on average.
+
+## Measurement conclusion
+
+The best evidence was for employee proficiency. Its four items loaded strongly and consistently. I would carry that factor forward as a candidate, with the qualification that the full model fit poorly. I would hold off on using the two-factor model for structural testing. The operations items cover different experiences, and the proposed factor leaves much of their variation unexplained. Before testing structural hypotheses, I would review whether statements, confidentiality, and loan or service experiences make sense as separate dimensions and check a theory-based measurement model with data that have more responses in the sparse categories. I kept the original specification for this report.
+
+## References {.unnumbered}
+
+- Jae Min Jung, [Case 31 survey, data, and analysis examples](https://github.com/jaejungca/case31).
+- Yves Rosseel, [lavaan categorical data tutorial](https://lavaan.ugent.be/tutorial/cat.html).
+
+## Appendix: Reproducibility and Publication Links {.unnumbered}
+
+Install `haven` and `lavaan` in R and render this QMD with Quarto. The import chunk downloads the public prepared data if the local file is absent.
+
+- [GitHub repository](https://github.com/Spencerconway0/IBM-6500)
+- [Published GitHub Pages report](https://spencerconway0.github.io/IBM-6500/M13_Case31_Measurement_Model.html)
+
+```{r}
+#| label: versions
+print(R.version.string)
+print(sapply(c("haven", "lavaan"), function(pkg) as.character(packageVersion(pkg))))
+```
